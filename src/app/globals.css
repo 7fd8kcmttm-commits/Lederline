@@ -778,3 +778,6 @@ summary:focus-visible {
     transform: none;
   }
 }
+
+/* hide Next.js dev badge */
+nextjs-portal { display: none !important; }
