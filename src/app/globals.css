@@ -354,6 +354,14 @@ summary:focus-visible {
   font-weight: 600;
   margin-bottom: var(--s2);
 }
+.capture-checkout {
+  margin-top: var(--s4);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--border);
+}
+.capture-checkout .capture-error {
+  margin-top: var(--s2);
+}
 @media (max-width: 520px) {
   .capture-row {
     flex-direction: column;

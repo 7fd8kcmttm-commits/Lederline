@@ -8,6 +8,7 @@ import { Reveal } from "./Reveal";
 const TIERS = [
   {
     name: "One-Time Audit",
+    productId: "one-time-audit",
     price: "$2,499",
     period: "one-time",
     featured: false,
@@ -22,6 +23,7 @@ const TIERS = [
   },
   {
     name: "Monitoring",
+    productId: "monitoring",
     price: "$499",
     period: "/month",
     featured: true,
@@ -37,6 +39,7 @@ const TIERS = [
   },
   {
     name: "Portfolio",
+    productId: "portfolio",
     price: "$1,499",
     period: "/month",
     featured: false,
@@ -52,7 +55,9 @@ const TIERS = [
 ];
 
 export function PricingSection() {
-  const [tier, setTier] = React.useState<string | null>(null);
+  const [tier, setTier] = React.useState<
+    (typeof TIERS)[number] | null
+  >(null);
 
   React.useEffect(() => {
     if (!tier) return;
@@ -106,7 +111,7 @@ export function PricingSection() {
                   t.featured ? "btn-primary" : "btn-secondary"
                 } btn-block`}
                 style={{ marginTop: "var(--s4)" }}
-                onClick={() => setTier(t.name)}
+                onClick={() => setTier(t)}
               >
                 {t.cta}
               </button>
@@ -120,7 +125,7 @@ export function PricingSection() {
           className="modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Reserve ${tier}`}
+          aria-label={`Reserve ${tier.name}`}
           onClick={(e) => {
             if (e.target === e.currentTarget) setTier(null);
           }}
@@ -128,7 +133,7 @@ export function PricingSection() {
           <div className="modal">
             <div className="modal-head">
               <h3 className="h3">
-                Reserve — {tier}
+                Reserve — {tier.name}
               </h3>
               <button
                 type="button"
@@ -139,7 +144,12 @@ export function PricingSection() {
                 <X size={18} strokeWidth={1.6} />
               </button>
             </div>
-            <CaptureForm source="pricing" tier={tier} showOffer={false} />
+            <CaptureForm
+              source="pricing"
+              tier={tier.name}
+              productId={tier.productId}
+              showOffer={false}
+            />
           </div>
         </div>
       )}

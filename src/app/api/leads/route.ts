@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { publicDb } from "@/lib/db";
 import { leads } from "@/lib/leads-schema";
 import { leadInsertSchema } from "@/lib/leads-schema";
+import { sendChecklist } from "@/lib/email";
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -51,5 +52,11 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  // Send the export checklist. Never block the signup on email delivery.
+  await sendChecklist(email.toLowerCase());
+
+  return NextResponse.json({
+    ok: true,
+    checkoutEnabled: Boolean(process.env.STRIPE_SECRET_KEY),
+  });
 }

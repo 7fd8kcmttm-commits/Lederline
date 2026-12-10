@@ -8,6 +8,8 @@ type CaptureFormProps = {
   className?: string;
   showOffer?: boolean;
   id?: string;
+  /** Stripe product id; when set, the success state offers a checkout button. */
+  productId?: string;
 };
 
 const SUCCESS_TITLE = "You're in as a founding user.";
@@ -23,6 +25,7 @@ export function CaptureForm({
   className = "",
   showOffer = true,
   id,
+  productId,
 }: CaptureFormProps) {
   const [email, setEmail] = React.useState("");
   const [hp, setHp] = React.useState("");
@@ -30,6 +33,10 @@ export function CaptureForm({
     "idle"
   );
   const [error, setError] = React.useState("");
+  const [checkout, setCheckout] = React.useState<
+    { state: "idle" } | { state: "busy" } | { state: "error"; message: string }
+  >({ state: "idle" });
+  const [checkoutEnabled, setCheckoutEnabled] = React.useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -43,6 +50,8 @@ export function CaptureForm({
         body: JSON.stringify({ email: email.trim(), source, tier: tier ?? null, hp }),
       });
       if (!res.ok) throw new Error("request failed");
+      const data = (await res.json()) as { checkoutEnabled?: boolean };
+      setCheckoutEnabled(Boolean(data.checkoutEnabled));
       setStatus("done");
     } catch {
       setStatus("error");
@@ -52,11 +61,51 @@ export function CaptureForm({
     }
   }
 
+  async function startCheckout() {
+    if (!productId || checkout.state === "busy") return;
+    setCheckout({ state: "busy" });
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, email: email.trim() }),
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        throw new Error(data.error ?? "Could not start checkout.");
+      }
+      window.location.href = data.url;
+    } catch (e) {
+      setCheckout({
+        state: "error",
+        message:
+          e instanceof Error
+            ? e.message
+            : "Could not start checkout. Please try again.",
+      });
+    }
+  }
+
   if (status === "done") {
     return (
       <div className={`capture-success ${className}`} id={id} role="status">
         <div className="success-title">{SUCCESS_TITLE}</div>
         <p className="body muted">{SUCCESS_BODY}</p>
+        {productId && checkoutEnabled && (
+          <div className="capture-checkout">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={startCheckout}
+              disabled={checkout.state === "busy"}
+            >
+              {checkout.state === "busy" ? "Opening checkout…" : "Continue to payment"}
+            </button>
+            {checkout.state === "error" && (
+              <p className="capture-error">{checkout.message}</p>
+            )}
+          </div>
+        )}
       </div>
     );
   }
